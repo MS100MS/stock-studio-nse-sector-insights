@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>STOCK STUDIO | NSE Sectoral Insights</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            font-size: 13px;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+        
+        .watermark {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .watermark-text {
+            position: absolute;
+            font-size: 120px;
+            font-weight: 800;
+            color: rgba(128, 128, 128, 0.04);
+            white-space: nowrap;
+            transform: rotate(-25deg);
+            letter-spacing: 15px;
+            text-transform: uppercase;
+            font-family: 'Inter', sans-serif;
+            pointer-events: none;
+            user-select: none;
+        }
+        body.light .watermark-text {
+            color: rgba(0, 0, 0, 0.03);
+        }
+        
+        :root {
+            --bg-primary: #0a0e17;
+            --bg-card: #121724;
+            --bg-elevated: #1a1f2e;
+            --text-primary: #f0f3fa;
+            --text-secondary: #cbd5e1;
+            --text-muted: #7e8ba3;
+            --border-subtle: #1f2a3e;
+            --accent: #3b82f6;
+            --accent-gold: #eab308;
+            --positive: #22c55e;
+            --negative: #ef4444;
+            --card-radius: 20px;
+        }
+        body.light {
+            --bg-primary: #eef2f5;
+            --bg-card: #ffffff;
+            --bg-elevated: #f8fafc;
+            --text-primary: #0f172a;
+            --text-secondary: #334155;
+            --text-muted: #64748b;
+            --border-subtle: #e2e8f0;
+            --accent: #2563eb;
+            --positive: #059669;
+            --negative: #dc2626;
+        }
+        .dashboard { max-width: 1600px; margin: 0 auto; padding: 20px 24px; position: relative; z-index: 1; }
+        
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-bottom: 16px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+        .logo h1 { font-size: 1.5rem; font-weight: 700; background: linear-gradient(135deg, var(--accent), var(--accent-gold)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+        .logo p { font-size: 0.7rem; color: var(--text-muted); margin-top: 2px; }
+        
+        .action-buttons { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+        .btn-icon {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            padding: 8px 18px;
+            border-radius: 40px;
+            font-weight: 500;
+            font-size: 0.8rem;
+            cursor: pointer;
+            color: var(--text-secondary);
+            transition: all 0.2s;
+        }
+        .btn-icon:hover { background: var(--accent); color: white; border-color: var(--accent); }
+        .theme-btn {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            padding: 8px 16px;
+            border-radius: 40px;
+            cursor: pointer;
+        }
+        
+        .update-bar {
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 20px;
+            font-size: 0.7rem;
+            color: var(--text-muted);
+        }
+        .update-badge { background: var(--bg-elevated); padding: 6px 14px; border-radius: 40px; display: inline-flex; align-items: center; gap: 8px; }
+        
+        .treemap-container {
+            background: var(--bg-card);
+            border-radius: var(--card-radius);
+            border: 1px solid var(--border-subtle);
+            padding: 20px;
+            margin-bottom: 24px;
+        }
+        .treemap-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: space-between;
+        }
+        .treemap-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+        }
+        .treemap-block {
+            background: linear-gradient(135deg, var(--bg-elevated), var(--bg-card));
+            border-radius: 20px;
+            padding: 20px 12px;
+            text-align: center;
+            border: 1px solid var(--border-subtle);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+        .treemap-block:hover {
+            transform: translateY(-5px);
+            border-color: var(--accent);
+            box-shadow: 0 15px 30px rgba(59,130,246,0.2);
+        }
+        .treemap-block::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--accent), var(--accent-gold));
+        }
+        .nifty-block { border: 2px solid var(--accent-gold); }
+        .nifty-block::before { background: linear-gradient(90deg, var(--accent-gold), var(--accent)); }
+        .block-name { font-size: 1rem; font-weight: 700; margin-bottom: 8px; }
+        .block-value { font-size: 1.4rem; font-weight: 800; margin-bottom: 4px; }
+        .positive { color: var(--positive); }
+        .negative { color: var(--negative); }
+        .treemap-note { font-size: 0.65rem; color: var(--text-muted); text-align: center; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border-subtle); }
+        
+        .collapsible-section {
+            background: var(--bg-card);
+            border-radius: var(--card-radius);
+            border: 1px solid var(--border-subtle);
+            margin-bottom: 24px;
+            overflow: hidden;
+        }
+        .section-header {
+            padding: 18px 24px;
+            background: var(--bg-elevated);
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background 0.2s;
+        }
+        .section-header:hover { background: var(--border-subtle); }
+        .section-title { font-size: 1.1rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+        .collapse-icon { font-size: 1.2rem; transition: transform 0.3s; }
+        .collapsed .collapse-icon { transform: rotate(-90deg); }
+        .section-content { padding: 20px; transition: all 0.3s; }
+        .collapsed .section-content { display: none; padding: 0; }
+        
+        .signals-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .signal-card {
+            background: var(--bg-elevated);
+            border-radius: 16px;
+            padding: 18px;
+            border-left: 4px solid var(--accent);
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .signal-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,0.2); border-left-color: var(--accent-gold); }
+        .signal-title { font-size: 0.7rem; text-transform: uppercase; color: var(--text-muted); letter-spacing: 1px; }
+        .signal-value { font-size: 1.8rem; font-weight: 800; margin: 6px 0; }
+        .confidence-bar { height: 4px; background: var(--border-subtle); border-radius: 2px; margin-top: 8px; }
+        .confidence-fill { height: 4px; border-radius: 2px; background: var(--accent); }
+        .click-hint { font-size: 0.6rem; color: var(--text-muted); margin-top: 8px; display: flex; align-items: center; gap: 4px; }
+        
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.75);
+            backdrop-filter: blur(4px);
+            z-index: 10000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+        .modal-overlay.active { opacity: 1; visibility: visible; }
+        .modal-container {
+            background: var(--bg-card);
+            border-radius: 28px;
+            width: 90%;
+            max-width: 1000px;
+            max-height: 85vh;
+            overflow: hidden;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.5);
+            border: 1px solid var(--border-subtle);
+            transform: scale(0.95);
+            transition: transform 0.3s ease;
+        }
+        .modal-overlay.active .modal-container { transform: scale(1); }
+        .modal-header {
+            padding: 20px 24px;
+            background: var(--bg-elevated);
+            border-bottom: 1px solid var(--border-subtle);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .modal-header h3 { font-size: 1.3rem; font-weight: 700; }
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--text-muted);
+        }
+        .modal-close:hover { color: var(--negative); }
+        .modal-body { padding: 20px 24px; overflow-y: auto; max-height: calc(85vh - 80px); }
+        .detail-table { width: 100%; border-collapse: collapse; font-size: 0.7rem; }
+        .detail-table th, .detail-table td { padding: 8px 6px; text-align: left; border-bottom: 1px solid var(--border-subtle); }
+        .detail-table th { color: var(--text-muted); font-weight: 600; }
+        
+        .sector-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+            gap: 20px;
+        }
+        .sector-card {
+            background: var(--bg-elevated);
+            border-radius: var(--card-radius);
+            border: 1px solid var(--border-subtle);
+            overflow: hidden;
+        }
+        .sector-header { padding: 16px 18px; border-bottom: 1px solid var(--border-subtle); }
+        .sector-name { font-size: 1rem; font-weight: 700; display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; margin-bottom: 10px; }
+        .sector-stats { font-size: 0.8rem; font-weight: 600; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px dashed var(--border-subtle); }
+        .benchmark-comparison { display: flex; flex-direction: column; gap: 10px; font-size: 0.75rem; margin-bottom: 12px; }
+        .benchmark-item { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+        .outperform-badge { background: rgba(34,197,94,0.15); color: var(--positive); padding: 5px 12px; border-radius: 20px; font-weight: 600; font-size: 0.7rem; }
+        .underperform-badge { background: rgba(239,68,68,0.15); color: var(--negative); padding: 5px 12px; border-radius: 20px; font-weight: 600; font-size: 0.7rem; }
+        .stock-table { width: 100%; font-size: 0.7rem; border-collapse: collapse; }
+        .stock-table th, .stock-table td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--border-subtle); }
+        .stock-table th { color: var(--text-muted); font-weight: 600; }
+        .stock-row { cursor: pointer; transition: background 0.2s; }
+        .stock-row:hover { background: var(--border-subtle); }
+        .scroll-table { max-height: 280px; overflow-y: auto; }
+        
+        .dual-performers { display: flex; gap: 20px; flex-wrap: wrap; margin-top: 20px; }
+        .top-card { flex: 1; background: var(--bg-elevated); border-radius: 16px; padding: 16px; }
+        .rank-list { max-height: 280px; overflow-y: auto; }
+        .rank-item { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border-subtle); cursor: pointer; transition: background 0.2s; }
+        .rank-item:hover { background: var(--border-subtle); }
+        .badge-sector { font-size: 0.6rem; background: var(--bg-card); padding: 2px 8px; border-radius: 30px; margin-left: 8px; }
+        .filter-bar { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; align-items: flex-end; }
+        .filter-group { flex: 1; min-width: 150px; }
+        .filter-label { font-size: 0.7rem; font-weight: 600; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px; }
+        select, .filter-input { width: 100%; background: var(--bg-card); border: 1px solid var(--border-subtle); padding: 8px 12px; border-radius: 12px; color: var(--text-primary); }
+        .chart-container { margin-top: 20px; margin-bottom: 20px; }
+        canvas { max-height: 300px; width: 100%; }
+        .stats-row {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border-subtle);
+        }
+        .trend-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            margin-top: 12px;
+        }
+        .trend-up { background: rgba(34,197,94,0.15); color: var(--positive); }
+        .trend-down { background: rgba(239,68,68,0.15); color: var(--negative); }
+        @media (max-width: 800px) { .treemap-grid { grid-template-columns: repeat(2, 1fr); } .sector-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <div class="watermark">
+        <div class="watermark-text">SALEEM</div>
+    </div>
+
+    <div class="dashboard">
+        <div class="header">
+            <div class="logo">
+                <h1><i class="fas fa-chart-network"></i> STOCK STUDIO | NSE SECTORAL INSIGHTS</h1>
+                <p>Multiple Sectors + NIFTY 50 | Click any stock for interactive chart</p>
+            </div>
+            <div class="action-buttons">
+                <button class="theme-btn" onclick="document.body.classList.toggle('light')"><i class="fas fa-moon"></i> Theme</button>
+            </div>
+        </div>
+
+        <div class="update-bar">
+            <div class="update-badge"><i class="fas fa-clock"></i><span id="lastUpdatedTimestamp">Last updated: Just now (Latest NSE Data)</span></div>
+        </div>
+
+        <div class="treemap-container">
+            <div class="treemap-title">
+                <span><i class="fas fa-chart-pie" style="color: var(--accent);"></i> Top Sectors + NIFTY 50 Treemap (3x3)</span>
+                <span style="font-size: 0.65rem;">Click any block to view sector comparison chart</span>
+            </div>
+            <div id="treemapGrid" class="treemap-grid">Loading...</div>
+            <div class="treemap-note">📊 Green = Positive | Red = Negative | Gold border = NIFTY 50 Benchmark | Click for chart</div>
+        </div>
+
+        <div class="collapsible-section" id="quantSection">
+            <div class="section-header" onclick="toggleSection('quantSection')">
+                <div class="section-title"><i class="fas fa-chart-line" style="color: var(--accent);"></i> 📊 Quantitative Signals | Momentum + Mean Reversion + Relative Strength</div>
+                <i class="fas fa-chevron-down collapse-icon"></i>
+            </div>
+            <div class="section-content">
+                <div class="signals-grid">
+                    <div class="signal-card" onclick="showMomentumDetails()"><div class="signal-title"><i class="fas fa-chart-line"></i> Momentum Clusters</div><div class="signal-value" id="momentumCount">--</div><div>Stocks with accelerating 1 Month trend</div><div class="confidence-bar"><div class="confidence-fill" style="width: 88%"></div></div><div class="click-hint"><i class="fas fa-mouse-pointer"></i> Click to view stocks</div></div>
+                    <div class="signal-card" onclick="showReversionDetails()"><div class="signal-title"><i class="fas fa-arrows-spin"></i> Mean Reversion Setups</div><div class="signal-value" id="reversionCount">--</div><div>Oversold candidates >1σ from mean</div><div class="confidence-bar"><div class="confidence-fill" style="width: 78%"></div></div><div class="click-hint"><i class="fas fa-mouse-pointer"></i> Click to view stocks</div></div>
+                    <div class="signal-card" onclick="showStrengthDetails()"><div class="signal-title"><i class="fas fa-trophy"></i> Relative Strength Leaders</div><div class="signal-value" id="rsCount">--</div><div>Top performers across universe</div><div class="confidence-bar"><div class="confidence-fill" style="width: 82%"></div></div><div class="click-hint"><i class="fas fa-mouse-pointer"></i> Click to view stocks</div></div>
+                    <div class="signal-card" onclick="showSectorBiasDetails()"><div class="signal-title"><i class="fas fa-chart-pie"></i> Sector Rotation Bias</div><div class="signal-value" id="sectorBias">--</div><div>Strongest vs weakest sector momentum</div><div class="confidence-bar"><div class="confidence-fill" style="width: 75%"></div></div><div class="click-hint"><i class="fas fa-mouse-pointer"></i> Click for sector breakdown</div></div>
+                </div>
+                <div class="filter-bar">
+                    <div class="filter-group"><div class="filter-label">Sector Focus</div><select id="quantSectorFilter"><option value="ALL">All Sectors</option></select></div>
+                    <div class="filter-group"><div class="filter-label">Min Performance (%)</div><input type="number" id="quantMinPerf" value="-100" step="1"></div>
+                    <div class="filter-group"><div class="filter-label">Rank Limit</div><select id="quantLimit"><option value="5">Top 5</option><option value="10" selected>Top 10</option><option value="15">Top 15</option><option value="20">Top 20</option></select></div>
+                </div>
+                <div class="dual-performers">
+                    <div class="top-card"><div class="section-title" style="font-size:0.9rem; margin-bottom:12px;"><i class="fas fa-calendar-alt"></i> 🏅 Top Monthly (1 Month)</div><div id="monthlyTopList" class="rank-list">Loading...</div></div>
+                    <div class="top-card"><div class="section-title" style="font-size:0.9rem; margin-bottom:12px;"><i class="fas fa-chart-line"></i> 📈 Top Yearly (1 Year)</div><div id="yearlyTopList" class="rank-list">Loading...</div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- All Sectors Section -->
+        <div class="collapsible-section" id="allSectorsSection">
+            <div class="section-header" onclick="toggleSection('allSectorsSection')">
+                <div class="section-title"><i class="fas fa-building"></i> 🏭 All Sectors Performance vs NIFTY 50 Benchmark</div>
+                <i class="fas fa-chevron-down collapse-icon"></i>
+            </div>
+            <div class="section-content">
+                <div id="sectorCardsGrid" class="sector-grid">Loading sector data...</div>
+            </div>
+        </div>
+
+        <div id="detailModal" class="modal-overlay">
+            <div class="modal-container">
+                <div class="modal-header"><h3 id="modalTitle">Stock Details</h3><button class="modal-close" onclick="closeModal()">&times;</button></div>
+                <div class="modal-body" id="modalBody">Loading...</div>
+            </div>
+        </div>
+
+        <div style="margin-top: 20px; padding: 12px; text-align: center; font-size: 0.7rem; color: var(--text-muted); border-top: 1px solid var(--border-subtle);">
+            <i class="fas fa-chart-simple"></i> Click any stock or sector block for interactive line charts | Data as of market close
+        </div>
+    </div>
+
+    <script>
+        // ========== COMPLETE DATASET FROM YOUR EXCEL (ALL SECTORS) ==========
+        // NIFTY 50 (50 stocks)
+        const NIFTY_50_STOCKS = [
+            { SYMBOL: "RELIANCE", SECTOR: "NIFTY 50", D30CHNG: -11.77, D365CHNG: -10.47, PCHNG: -0.49, LTP: 1291.40 },
+            { SYMBOL: "SBIN", SECTOR: "NIFTY 50", D30CHNG: -7.82, D365CHNG: 21.22, PCHNG: -0.23, LTP: 977.00 },
+            { SYMBOL: "ADANIENT", SECTOR: "NIFTY 50", D30CHNG: 23.60, D365CHNG: 25.15, PCHNG: 2.36, LTP: 3043.00 },
+            { SYMBOL: "HDFCBANK", SECTOR: "NIFTY 50", D30CHNG: -3.12, D365CHNG: -23.25, PCHNG: -0.80, LTP: 748.20 },
+            { SYMBOL: "ICICIBANK", SECTOR: "NIFTY 50", D30CHNG: 0.78, D365CHNG: -13.32, PCHNG: 0.74, LTP: 1261.00 },
+            { SYMBOL: "BAJFINANCE", SECTOR: "NIFTY 50", D30CHNG: -7.20, D365CHNG: -0.43, PCHNG: 1.73, LTP: 889.55 },
+            { SYMBOL: "TCS", SECTOR: "NIFTY 50", D30CHNG: -9.53, D365CHNG: -34.86, PCHNG: -2.01, LTP: 2196.00 },
+            { SYMBOL: "INFY", SECTOR: "NIFTY 50", D30CHNG: 1.77, D365CHNG: -22.86, PCHNG: -0.19, LTP: 1199.00 },
+            { SYMBOL: "AXISBANK", SECTOR: "NIFTY 50", D30CHNG: 1.08, D365CHNG: 9.86, PCHNG: 1.60, LTP: 1273.30 },
+            { SYMBOL: "WIPRO", SECTOR: "NIFTY 50", D30CHNG: -0.87, D365CHNG: -20.12, PCHNG: -3.07, LTP: 198.05 },
+            { SYMBOL: "TATASTEEL", SECTOR: "NIFTY 50", D30CHNG: -2.14, D365CHNG: 30.91, PCHNG: -1.79, LTP: 206.80 },
+            { SYMBOL: "BHARTIARTL", SECTOR: "NIFTY 50", D30CHNG: -0.45, D365CHNG: -4.30, PCHNG: -1.15, LTP: 1798.00 },
+            { SYMBOL: "TITAN", SECTOR: "NIFTY 50", D30CHNG: -2.41, D365CHNG: 21.80, PCHNG: 0.87, LTP: 4268.00 },
+            { SYMBOL: "SHRIRAMFIN", SECTOR: "NIFTY 50", D30CHNG: -4.33, D365CHNG: 41.62, PCHNG: 0.74, LTP: 922.60 },
+            { SYMBOL: "M&M", SECTOR: "NIFTY 50", D30CHNG: -5.35, D365CHNG: -0.09, PCHNG: 0.76, LTP: 3039.00 },
+            { SYMBOL: "LT", SECTOR: "NIFTY 50", D30CHNG: -2.28, D365CHNG: 8.77, PCHNG: 0.51, LTP: 3962.10 },
+            { SYMBOL: "HINDALCO", SECTOR: "NIFTY 50", D30CHNG: 3.54, D365CHNG: 71.36, PCHNG: -2.99, LTP: 1092.00 },
+            { SYMBOL: "ULTRACEMCO", SECTOR: "NIFTY 50", D30CHNG: -8.73, D365CHNG: -2.15, PCHNG: -0.71, LTP: 10919.00 },
+            { SYMBOL: "COALINDIA", SECTOR: "NIFTY 50", D30CHNG: -0.12, D365CHNG: 19.54, PCHNG: -1.99, LTP: 472.05 },
+            { SYMBOL: "BEL", SECTOR: "NIFTY 50", D30CHNG: -5.85, D365CHNG: 3.68, PCHNG: -0.46, LTP: 408.00 },
+            { SYMBOL: "ITC", SECTOR: "NIFTY 50", D30CHNG: -9.79, D365CHNG: -32.96, PCHNG: 0.23, LTP: 280.95 },
+            { SYMBOL: "SUNPHARMA", SECTOR: "NIFTY 50", D30CHNG: -2.07, D365CHNG: 5.94, PCHNG: 0.17, LTP: 1783.10 },
+            { SYMBOL: "ASIANPAINT", SECTOR: "NIFTY 50", D30CHNG: 10.16, D365CHNG: 19.32, PCHNG: 0.58, LTP: 2677.00 },
+            { SYMBOL: "MARUTI", SECTOR: "NIFTY 50", D30CHNG: -2.91, D365CHNG: 7.50, PCHNG: -0.22, LTP: 13035.00 },
+            { SYMBOL: "HINDUNILVR", SECTOR: "NIFTY 50", D30CHNG: -8.86, D365CHNG: -10.74, PCHNG: 2.01, LTP: 2121.20 },
+            { SYMBOL: "KOTAKBANK", SECTOR: "NIFTY 50", D30CHNG: 1.51, D365CHNG: -7.61, PCHNG: -1.19, LTP: 376.95 },
+            { SYMBOL: "TMPV", SECTOR: "NIFTY 50", D30CHNG: 16.85, D365CHNG: -44.03, PCHNG: -0.56, LTP: 397.45 },
+            { SYMBOL: "TRENT", SECTOR: "NIFTY 50", D30CHNG: 0.47, D365CHNG: -26.76, PCHNG: -2.38, LTP: 2770.00 },
+            { SYMBOL: "NTPC", SECTOR: "NIFTY 50", D30CHNG: -9.51, D365CHNG: 9.77, PCHNG: -1.54, LTP: 360.75 },
+            { SYMBOL: "INDIGO", SECTOR: "NIFTY 50", D30CHNG: 5.55, D365CHNG: -18.39, PCHNG: -0.78, LTP: 4473.60 },
+            { SYMBOL: "TECHM", SECTOR: "NIFTY 50", D30CHNG: 2.05, D365CHNG: -5.17, PCHNG: -0.36, LTP: 1482.00 },
+            { SYMBOL: "EICHERMOT", SECTOR: "NIFTY 50", D30CHNG: -3.44, D365CHNG: 32.81, PCHNG: -0.84, LTP: 7050.00 },
+            { SYMBOL: "ADANIPORTS", SECTOR: "NIFTY 50", D30CHNG: 5.86, D365CHNG: 25.35, PCHNG: 1.96, LTP: 1826.00 },
+            { SYMBOL: "JIOFIN", SECTOR: "NIFTY 50", D30CHNG: -4.49, D365CHNG: -18.60, PCHNG: 0.66, LTP: 237.29 },
+            { SYMBOL: "BAJAJ-AUTO", SECTOR: "NIFTY 50", D30CHNG: 3.03, D365CHNG: 20.95, PCHNG: -0.12, LTP: 10350.00 },
+            { SYMBOL: "BAJAJFINSV", SECTOR: "NIFTY 50", D30CHNG: -5.27, D365CHNG: -12.55, PCHNG: -0.57, LTP: 1700.00 },
+            { SYMBOL: "HCLTECH", SECTOR: "NIFTY 50", D30CHNG: -3.76, D365CHNG: -29.24, PCHNG: -1.13, LTP: 1155.10 },
+            { SYMBOL: "HDFCLIFE", SECTOR: "NIFTY 50", D30CHNG: -3.25, D365CHNG: -24.53, PCHNG: 0.18, LTP: 574.80 },
+            { SYMBOL: "GRASIM", SECTOR: "NIFTY 50", D30CHNG: 7.68, D365CHNG: 21.05, PCHNG: -0.37, LTP: 3092.00 },
+            { SYMBOL: "JSWSTEEL", SECTOR: "NIFTY 50", D30CHNG: 2.73, D365CHNG: 32.81, PCHNG: -1.11, LTP: 1286.60 },
+            { SYMBOL: "ONGC", SECTOR: "NIFTY 50", D30CHNG: -8.85, D365CHNG: 11.16, PCHNG: -1.21, LTP: 264.30 },
+            { SYMBOL: "POWERGRID", SECTOR: "NIFTY 50", D30CHNG: -10.66, D365CHNG: -3.01, PCHNG: 0.28, LTP: 285.40 },
+            { SYMBOL: "NESTLEIND", SECTOR: "NIFTY 50", D30CHNG: -5.87, D365CHNG: 15.85, PCHNG: 0.59, LTP: 1391.00 },
+            { SYMBOL: "APOLLOHOSP", SECTOR: "NIFTY 50", D30CHNG: 6.98, D365CHNG: 20.92, PCHNG: 0.79, LTP: 8314.50 },
+            { SYMBOL: "CIPLA", SECTOR: "NIFTY 50", D30CHNG: 5.12, D365CHNG: -5.89, PCHNG: 1.18, LTP: 1402.00 },
+            { SYMBOL: "MAXHEALTH", SECTOR: "NIFTY 50", D30CHNG: -2.34, D365CHNG: -14.10, PCHNG: 1.12, LTP: 977.00 },
+            { SYMBOL: "SBILIFE", SECTOR: "NIFTY 50", D30CHNG: -1.99, D365CHNG: 0.57, PCHNG: 1.14, LTP: 1785.00 },
+            { SYMBOL: "TATACONSUM", SECTOR: "NIFTY 50", D30CHNG: -1.88, D365CHNG: 1.79, PCHNG: -1.52, LTP: 1131.80 },
+            { SYMBOL: "DRREDDY", SECTOR: "NIFTY 50", D30CHNG: 0.93, D365CHNG: -0.59, PCHNG: 1.22, LTP: 1283.00 }
+        ];
+
+        // SECTOR: AUTO
+        const AUTO_STOCKS = [
+            { SYMBOL: "NIFTY AUTO", SECTOR: "AUTO", D30CHNG: -0.10, D365CHNG: 12.27, PCHNG: 0.08, LTP: 26165.95 },
+            { SYMBOL: "M&M", SECTOR: "AUTO", D30CHNG: -5.35, D365CHNG: -0.09, PCHNG: 0.76, LTP: 3039.00 },
+            { SYMBOL: "MARUTI", SECTOR: "AUTO", D30CHNG: -2.91, D365CHNG: 7.50, PCHNG: -0.22, LTP: 13035.00 },
+            { SYMBOL: "TMPV", SECTOR: "AUTO", D30CHNG: 16.85, D365CHNG: -44.03, PCHNG: -0.56, LTP: 397.45 },
+            { SYMBOL: "ASHOKLEY", SECTOR: "AUTO", D30CHNG: -9.26, D365CHNG: 24.31, PCHNG: 0.67, LTP: 145.41 },
+            { SYMBOL: "HEROMOTOCO", SECTOR: "AUTO", D30CHNG: -5.56, D365CHNG: 15.46, PCHNG: -1.17, LTP: 4825.00 },
+            { SYMBOL: "EICHERMOT", SECTOR: "AUTO", D30CHNG: -3.44, D365CHNG: 32.81, PCHNG: -0.84, LTP: 7050.00 },
+            { SYMBOL: "TVSMOTOR", SECTOR: "AUTO", D30CHNG: -4.45, D365CHNG: 24.26, PCHNG: 0.43, LTP: 3377.00 },
+            { SYMBOL: "BAJAJ-AUTO", SECTOR: "AUTO", D30CHNG: 3.03, D365CHNG: 20.95, PCHNG: -0.12, LTP: 10350.00 },
+            { SYMBOL: "MOTHERSON", SECTOR: "AUTO", D30CHNG: 19.27, D365CHNG: 38.23, PCHNG: -0.62, LTP: 143.41 },
+            { SYMBOL: "UNOMINDA", SECTOR: "AUTO", D30CHNG: 0.73, D365CHNG: 2.06, PCHNG: 1.13, LTP: 1095.00 },
+            { SYMBOL: "EXIDEIND", SECTOR: "AUTO", D30CHNG: 10.54, D365CHNG: 2.06, PCHNG: -1.04, LTP: 399.20 },
+            { SYMBOL: "BOSCHLTD", SECTOR: "AUTO", D30CHNG: 3.71, D365CHNG: 18.26, PCHNG: 0.54, LTP: 37200.00 },
+            { SYMBOL: "SONACOMS", SECTOR: "AUTO", D30CHNG: 4.53, D365CHNG: 14.37, PCHNG: 0.47, LTP: 604.00 },
+            { SYMBOL: "BHARATFORG", SECTOR: "AUTO", D30CHNG: 3.42, D365CHNG: 52.06, PCHNG: -0.36, LTP: 1930.50 },
+            { SYMBOL: "TIINDIA", SECTOR: "AUTO", D30CHNG: 6.43, D365CHNG: 1.15, PCHNG: 0.73, LTP: 3121.00 }
+        ];
+
+        // SECTOR: CEMENT
+        const CEMENT_STOCKS = [
+            { SYMBOL: "NIFTY CEMENT", SECTOR: "CEMENT", D30CHNG: -3.69, D365CHNG: 0, PCHNG: -0.89, LTP: 14438.55 },
+            { SYMBOL: "ULTRACEMCO", SECTOR: "CEMENT", D30CHNG: -8.73, D365CHNG: -2.15, PCHNG: -0.71, LTP: 10919.00 },
+            { SYMBOL: "AMBUJACEM", SECTOR: "CEMENT", D30CHNG: -3.42, D365CHNG: -23.97, PCHNG: -1.89, LTP: 418.30 },
+            { SYMBOL: "GRASIM", SECTOR: "CEMENT", D30CHNG: 7.68, D365CHNG: 21.05, PCHNG: -0.37, LTP: 3092.00 },
+            { SYMBOL: "ACC", SECTOR: "CEMENT", D30CHNG: -4.50, D365CHNG: -29.44, PCHNG: -1.54, LTP: 1330.00 },
+            { SYMBOL: "SHREECEM", SECTOR: "CEMENT", D30CHNG: -2.96, D365CHNG: -18.31, PCHNG: -1.53, LTP: 24110.00 },
+            { SYMBOL: "DALBHARAT", SECTOR: "CEMENT", D30CHNG: -14.24, D365CHNG: -19.21, PCHNG: -2.17, LTP: 1687.90 },
+            { SYMBOL: "JKCEMENT", SECTOR: "CEMENT", D30CHNG: -6.61, D365CHNG: -13.61, PCHNG: 0.35, LTP: 4937.00 },
+            { SYMBOL: "JSWCEMENT", SECTOR: "CEMENT", D30CHNG: 2.39, D365CHNG: 0, PCHNG: -0.08, LTP: 127.00 },
+            { SYMBOL: "RAMCOCEM", SECTOR: "CEMENT", D30CHNG: -4.08, D365CHNG: -12.74, PCHNG: -0.02, LTP: 877.25 },
+            { SYMBOL: "STARCEMENT", SECTOR: "CEMENT", D30CHNG: -10.84, D365CHNG: -3.55, PCHNG: -0.02, LTP: 208.95 },
+            { SYMBOL: "NUVOCO", SECTOR: "CEMENT", D30CHNG: 8.21, D365CHNG: -10.97, PCHNG: -0.84, LTP: 319.75 },
+            { SYMBOL: "ORIENTCEM", SECTOR: "CEMENT", D30CHNG: -4.86, D365CHNG: -61.80, PCHNG: -0.68, LTP: 133.60 },
+            { SYMBOL: "JKLAKSHMI", SECTOR: "CEMENT", D30CHNG: -7.75, D365CHNG: -25.48, PCHNG: 0.12, LTP: 600.00 },
+            { SYMBOL: "INDIACEM", SECTOR: "CEMENT", D30CHNG: -3.74, D365CHNG: 13.75, PCHNG: 0.13, LTP: 381.00 },
+            { SYMBOL: "PRSMJOHNSN", SECTOR: "CEMENT", D30CHNG: -9.70, D365CHNG: -13.20, PCHNG: 0.81, LTP: 119.50 },
+            { SYMBOL: "BIRLACORPN", SECTOR: "CEMENT", D30CHNG: 1.23, D365CHNG: -29.47, PCHNG: -0.47, LTP: 964.00 }
+        ];
+
+        // SECTOR: CHEMICALS
+        const CHEMICALS_STOCKS = [
+            { SYMBOL: "NIFTY CHEMICALS", SECTOR: "CHEMICALS", D30CHNG: 1.29, D365CHNG: -6.08, PCHNG: 0.25, LTP: 29126.95 },
+            { SYMBOL: "HSCL", SECTOR: "CHEMICALS", D30CHNG: 11.92, D365CHNG: 38.35, PCHNG: 7.17, LTP: 688.00 },
+            { SYMBOL: "SOLARINDS", SECTOR: "CHEMICALS", D30CHNG: 16.22, D365CHNG: 8.18, PCHNG: 0.67, LTP: 18415.00 },
+            { SYMBOL: "UPL", SECTOR: "CHEMICALS", D30CHNG: -0.79, D365CHNG: -1.53, PCHNG: -0.34, LTP: 637.00 },
+            { SYMBOL: "COROMANDEL", SECTOR: "CHEMICALS", D30CHNG: -10.61, D365CHNG: -22.36, PCHNG: 1.99, LTP: 1798.00 },
+            { SYMBOL: "PIDILITIND", SECTOR: "CHEMICALS", D30CHNG: 8.04, D365CHNG: -3.45, PCHNG: 0.19, LTP: 1473.90 },
+            { SYMBOL: "NAVINFLUOR", SECTOR: "CHEMICALS", D30CHNG: 0.43, D365CHNG: 57.07, PCHNG: -0.78, LTP: 7035.00 },
+            { SYMBOL: "SRF", SECTOR: "CHEMICALS", D30CHNG: 7.11, D365CHNG: -13.02, PCHNG: -0.90, LTP: 2702.10 },
+            { SYMBOL: "TATACHEM", SECTOR: "CHEMICALS", D30CHNG: -10.41, D365CHNG: -22.83, PCHNG: -0.35, LTP: 718.00 },
+            { SYMBOL: "AARTIIND", SECTOR: "CHEMICALS", D30CHNG: -5.89, D365CHNG: -4.65, PCHNG: -0.18, LTP: 459.25 },
+            { SYMBOL: "PIIND", SECTOR: "CHEMICALS", D30CHNG: -9.43, D365CHNG: -30.08, PCHNG: 0.83, LTP: 2730.00 },
+            { SYMBOL: "CHAMBLFERT", SECTOR: "CHEMICALS", D30CHNG: 5.74, D365CHNG: -15.32, PCHNG: 1.13, LTP: 467.95 },
+            { SYMBOL: "PCBL", SECTOR: "CHEMICALS", D30CHNG: -4.89, D365CHNG: -32.26, PCHNG: -1.21, LTP: 289.50 },
+            { SYMBOL: "DEEPAKFERT", SECTOR: "CHEMICALS", D30CHNG: 12.38, D365CHNG: -7.41, PCHNG: 0.31, LTP: 1425.00 },
+            { SYMBOL: "SWANCORP", SECTOR: "CHEMICALS", D30CHNG: -9.21, D365CHNG: -31.92, PCHNG: -1.31, LTP: 312.00 },
+            { SYMBOL: "FLUOROCHEM", SECTOR: "CHEMICALS", D30CHNG: -4.73, D365CHNG: -2.61, PCHNG: -0.73, LTP: 3568.00 },
+            { SYMBOL: "LINDEINDIA", SECTOR: "CHEMICALS", D30CHNG: -5.93, D365CHNG: -6.03, PCHNG: -0.27, LTP: 7050.00 },
+            { SYMBOL: "BAYERCROP", SECTOR: "CHEMICALS", D30CHNG: -6.09, D365CHNG: -21.79, PCHNG: -1.06, LTP: 4360.00 },
+            { SYMBOL: "DEEPAKNTR", SECTOR: "CHEMICALS", D30CHNG: -5.10, D365CHNG: -15.13, PCHNG: 0.25, LTP: 1680.90 },
+            { SYMBOL: "ATUL", SECTOR: "CHEMICALS", D30CHNG: -3.47, D365CHNG: -8.13, PCHNG: -1.00, LTP: 6671.50 },
+            { SYMBOL: "SUMICHEM", SECTOR: "CHEMICALS", D30CHNG: -0.41, D365CHNG: -8.19, PCHNG: 0.40, LTP: 475.00 }
+        ];
+
+        // SECTOR: CONSUMER DURABLES
+        const CONSUMER_DURABLES_STOCKS = [
+            { SYMBOL: "NIFTY CONSUMER DURABLES", SECTOR: "CONSUMER DURABLES", D30CHNG: -4.29, D365CHNG: -4.17, PCHNG: 0.12, LTP: 35464.55 },
+            { SYMBOL: "TITAN", SECTOR: "CONSUMER DURABLES", D30CHNG: -2.41, D365CHNG: 21.80, PCHNG: 0.87, LTP: 4268.00 },
+            { SYMBOL: "DIXON", SECTOR: "CONSUMER DURABLES", D30CHNG: 1.75, D365CHNG: -22.08, PCHNG: -0.33, LTP: 11450.00 },
+            { SYMBOL: "AMBER", SECTOR: "CONSUMER DURABLES", D30CHNG: -3.95, D365CHNG: 25.05, PCHNG: 3.45, LTP: 7880.00 },
+            { SYMBOL: "KALYANKJIL", SECTOR: "CONSUMER DURABLES", D30CHNG: -8.40, D365CHNG: -32.78, PCHNG: 2.86, LTP: 372.45 },
+            { SYMBOL: "VOLTAS", SECTOR: "CONSUMER DURABLES", D30CHNG: -5.44, D365CHNG: 4.29, PCHNG: 1.13, LTP: 1301.00 },
+            { SYMBOL: "CROMPTON", SECTOR: "CONSUMER DURABLES", D30CHNG: -2.72, D365CHNG: -23.53, PCHNG: -0.48, LTP: 268.00 },
+            { SYMBOL: "PGEL", SECTOR: "CONSUMER DURABLES", D30CHNG: -8.49, D365CHNG: -37.42, PCHNG: -1.17, LTP: 487.15 },
+            { SYMBOL: "HAVELLS", SECTOR: "CONSUMER DURABLES", D30CHNG: -7.06, D365CHNG: -22.57, PCHNG: -1.23, LTP: 1152.10 },
+            { SYMBOL: "BLUESTARCO", SECTOR: "CONSUMER DURABLES", D30CHNG: -11.95, D365CHNG: 0.13, PCHNG: -1.28, LTP: 1587.00 },
+            { SYMBOL: "WHIRLPOOL", SECTOR: "CONSUMER DURABLES", D30CHNG: -18.38, D365CHNG: -37.08, PCHNG: -1.19, LTP: 799.00 },
+            { SYMBOL: "KAJARIACER", SECTOR: "CONSUMER DURABLES", D30CHNG: 2.32, D365CHNG: 7.33, PCHNG: -0.75, LTP: 1087.00 },
+            { SYMBOL: "BATAINDIA", SECTOR: "CONSUMER DURABLES", D30CHNG: -7.65, D365CHNG: -45.17, PCHNG: 0.92, LTP: 663.60 }
+        ];
+
+        // SECTOR: FMCG
+        const FMCG_STOCKS = [
+            { SYMBOL: "NIFTY FMCG", SECTOR: "FMCG", D30CHNG: -6.38, D365CHNG: -13.18, PCHNG: 0.18, LTP: 48302.45 },
+            { SYMBOL: "ITC", SECTOR: "FMCG", D30CHNG: -9.79, D365CHNG: -32.96, PCHNG: 0.23, LTP: 280.95 },
+            { SYMBOL: "HINDUNILVR", SECTOR: "FMCG", D30CHNG: -8.86, D365CHNG: -10.74, PCHNG: 2.01, LTP: 2121.20 },
+            { SYMBOL: "PATANJALI", SECTOR: "FMCG", D30CHNG: -7.69, D365CHNG: -24.71, PCHNG: -1.22, LTP: 422.05 },
+            { SYMBOL: "NESTLEIND", SECTOR: "FMCG", D30CHNG: -5.87, D365CHNG: 15.85, PCHNG: 0.59, LTP: 1391.00 },
+            { SYMBOL: "VBL", SECTOR: "FMCG", D30CHNG: 1.99, D365CHNG: 11.49, PCHNG: -1.23, LTP: 521.90 },
+            { SYMBOL: "MARICO", SECTOR: "FMCG", D30CHNG: 0.36, D365CHNG: 15.21, PCHNG: -0.83, LTP: 810.10 },
+            { SYMBOL: "TATACONSUM", SECTOR: "FMCG", D30CHNG: -1.88, D365CHNG: 1.79, PCHNG: -1.52, LTP: 1131.80 },
+            { SYMBOL: "BRITANNIA", SECTOR: "FMCG", D30CHNG: -12.09, D365CHNG: -8.41, PCHNG: 0.77, LTP: 5129.00 },
+            { SYMBOL: "DABUR", SECTOR: "FMCG", D30CHNG: -7.71, D365CHNG: -13.02, PCHNG: 0.09, LTP: 425.05 },
+            { SYMBOL: "GODREJCP", SECTOR: "FMCG", D30CHNG: -9.66, D365CHNG: -18.09, PCHNG: -0.03, LTP: 995.10 },
+            { SYMBOL: "COLPAL", SECTOR: "FMCG", D30CHNG: -8.14, D365CHNG: -18.41, PCHNG: -0.14, LTP: 2001.60 },
+            { SYMBOL: "EMAMILTD", SECTOR: "FMCG", D30CHNG: -14.78, D365CHNG: -33.45, PCHNG: -1.36, LTP: 385.40 }
+        ];
+
+        // SECTOR: HEALTHCARE
+        const HEALTHCARE_STOCKS = [
+            { SYMBOL: "NIFTY HEALTHCARE INDEX", SECTOR: "HEALTHCARE", D30CHNG: 2.08, D365CHNG: 9.75, PCHNG: 0.56, LTP: 15409.35 },
+            { SYMBOL: "SUNPHARMA", SECTOR: "HEALTHCARE", D30CHNG: -2.07, D365CHNG: 5.94, PCHNG: 0.17, LTP: 1783.10 },
+            { SYMBOL: "LUPIN", SECTOR: "HEALTHCARE", D30CHNG: -3.55, D365CHNG: 13.27, PCHNG: 0.45, LTP: 2260.00 },
+            { SYMBOL: "LAURUSLABS", SECTOR: "HEALTHCARE", D30CHNG: 24.17, D365CHNG: 125.63, PCHNG: 1.28, LTP: 1445.50 },
+            { SYMBOL: "AUROPHARMA", SECTOR: "HEALTHCARE", D30CHNG: 2.09, D365CHNG: 25.74, PCHNG: -0.38, LTP: 1458.00 },
+            { SYMBOL: "TORNTPHARM", SECTOR: "HEALTHCARE", D30CHNG: 3.30, D365CHNG: 40.56, PCHNG: 1.75, LTP: 4416.00 },
+            { SYMBOL: "APOLLOHOSP", SECTOR: "HEALTHCARE", D30CHNG: 6.98, D365CHNG: 20.92, PCHNG: 0.79, LTP: 8314.50 },
+            { SYMBOL: "FORTIS", SECTOR: "HEALTHCARE", D30CHNG: 1.22, D365CHNG: 27.34, PCHNG: 2.17, LTP: 961.10 },
+            { SYMBOL: "CIPLA", SECTOR: "HEALTHCARE", D30CHNG: 5.12, D365CHNG: -5.89, PCHNG: 1.18, LTP: 1402.00 },
+            { SYMBOL: "DIVISLAB", SECTOR: "HEALTHCARE", D30CHNG: -0.53, D365CHNG: -0.20, PCHNG: 0.29, LTP: 6615.50 },
+            { SYMBOL: "MAXHEALTH", SECTOR: "HEALTHCARE", D30CHNG: -2.34, D365CHNG: -14.10, PCHNG: 1.12, LTP: 977.00 },
+            { SYMBOL: "GLENMARK", SECTOR: "HEALTHCARE", D30CHNG: -10.46, D365CHNG: 36.61, PCHNG: -0.72, LTP: 2165.00 },
+            { SYMBOL: "BIOCON", SECTOR: "HEALTHCARE", D30CHNG: 12.27, D365CHNG: 25.06, PCHNG: -0.62, LTP: 413.45 },
+            { SYMBOL: "ZYDUSLIFE", SECTOR: "HEALTHCARE", D30CHNG: 19.54, D365CHNG: 14.10, PCHNG: 0.54, LTP: 1090.50 },
+            { SYMBOL: "DRREDDY", SECTOR: "HEALTHCARE", D30CHNG: 0.93, D365CHNG: -0.59, PCHNG: 1.22, LTP: 1283.00 },
+            { SYMBOL: "ALKEM", SECTOR: "HEALTHCARE", D30CHNG: -2.83, D365CHNG: 8.39, PCHNG: -0.50, LTP: 5250.00 },
+            { SYMBOL: "IPCALAB", SECTOR: "HEALTHCARE", D30CHNG: 6.82, D365CHNG: 18.83, PCHNG: 2.04, LTP: 1647.00 },
+            { SYMBOL: "MANKIND", SECTOR: "HEALTHCARE", D30CHNG: 0.54, D365CHNG: -1.15, PCHNG: -0.89, LTP: 2332.00 },
+            { SYMBOL: "PPLPHARMA", SECTOR: "HEALTHCARE", D30CHNG: 4.13, D365CHNG: -19.97, PCHNG: -1.80, LTP: 166.52 },
+            { SYMBOL: "ABBOTINDIA", SECTOR: "HEALTHCARE", D30CHNG: 2.75, D365CHNG: -17.97, PCHNG: 0.70, LTP: 26000.00 }
+        ];
+
+        // SECTOR: IT
+        const IT_STOCKS = [
+            { SYMBOL: "NIFTY IT", SECTOR: "IT", D30CHNG: -0.33, D365CHNG: -21.82, PCHNG: -0.99, LTP: 29010.30 },
+            { SYMBOL: "TCS", SECTOR: "IT", D30CHNG: -9.53, D365CHNG: -34.86, PCHNG: -2.01, LTP: 2196.00 },
+            { SYMBOL: "INFY", SECTOR: "IT", D30CHNG: 1.77, D365CHNG: -22.86, PCHNG: -0.19, LTP: 1199.00 },
+            { SYMBOL: "WIPRO", SECTOR: "IT", D30CHNG: -0.87, D365CHNG: -20.12, PCHNG: -3.07, LTP: 198.05 },
+            { SYMBOL: "COFORGE", SECTOR: "IT", D30CHNG: 22.44, D365CHNG: -18.96, PCHNG: -0.38, LTP: 1431.10 },
+            { SYMBOL: "TECHM", SECTOR: "IT", D30CHNG: 2.05, D365CHNG: -5.17, PCHNG: -0.36, LTP: 1482.00 },
+            { SYMBOL: "HCLTECH", SECTOR: "IT", D30CHNG: -3.76, D365CHNG: -29.24, PCHNG: -1.13, LTP: 1155.10 },
+            { SYMBOL: "PERSISTENT", SECTOR: "IT", D30CHNG: 4.29, D365CHNG: -10.67, PCHNG: -1.92, LTP: 5023.00 },
+            { SYMBOL: "OFSS", SECTOR: "IT", D30CHNG: 2.69, D365CHNG: 14.06, PCHNG: -1.28, LTP: 9968.50 },
+            { SYMBOL: "LTM", SECTOR: "IT", D30CHNG: -6.35, D365CHNG: -22.30, PCHNG: -1.03, LTP: 4025.90 },
+            { SYMBOL: "MPHASIS", SECTOR: "IT", D30CHNG: 5.46, D365CHNG: -7.88, PCHNG: 0.63, LTP: 2330.50 }
+        ];
+
+        // SECTOR: METAL
+        const METAL_STOCKS = [
+            { SYMBOL: "NIFTY METAL", SECTOR: "METAL", D30CHNG: 1.79, D365CHNG: 43.22, PCHNG: -1.60, LTP: 13221.65 },
+            { SYMBOL: "ADANIENT", SECTOR: "METAL", D30CHNG: 23.60, D365CHNG: 25.15, PCHNG: 2.36, LTP: 3043.00 },
+            { SYMBOL: "TATASTEEL", SECTOR: "METAL", D30CHNG: -2.14, D365CHNG: 30.91, PCHNG: -1.79, LTP: 206.80 },
+            { SYMBOL: "VEDL", SECTOR: "METAL", D30CHNG: 4.33, D365CHNG: -27.80, PCHNG: -3.19, LTP: 317.05 },
+            { SYMBOL: "HINDZINC", SECTOR: "METAL", D30CHNG: -6.94, D365CHNG: 15.70, PCHNG: -5.80, LTP: 568.80 },
+            { SYMBOL: "NATIONALUM", SECTOR: "METAL", D30CHNG: -4.35, D365CHNG: 116.89, PCHNG: -4.44, LTP: 395.60 },
+            { SYMBOL: "HINDALCO", SECTOR: "METAL", D30CHNG: 3.54, D365CHNG: 71.36, PCHNG: -2.99, LTP: 1092.00 },
+            { SYMBOL: "SAIL", SECTOR: "METAL", D30CHNG: 1.64, D365CHNG: 43.02, PCHNG: -3.51, LTP: 190.38 },
+            { SYMBOL: "NMDC", SECTOR: "METAL", D30CHNG: 4.13, D365CHNG: 30.65, PCHNG: -2.32, LTP: 92.50 },
+            { SYMBOL: "JSWSTEEL", SECTOR: "METAL", D30CHNG: 2.73, D365CHNG: 32.81, PCHNG: -1.11, LTP: 1286.60 },
+            { SYMBOL: "APLAPOLLO", SECTOR: "METAL", D30CHNG: -2.44, D365CHNG: -4.69, PCHNG: 0.92, LTP: 1825.00 },
+            { SYMBOL: "HINDCOPPER", SECTOR: "METAL", D30CHNG: -0.57, D365CHNG: 108.51, PCHNG: -2.29, LTP: 529.00 },
+            { SYMBOL: "JINDALSTEL", SECTOR: "METAL", D30CHNG: -6.20, D365CHNG: 24.55, PCHNG: -1.19, LTP: 1183.00 },
+            { SYMBOL: "LLOYDSME", SECTOR: "METAL", D30CHNG: -0.38, D365CHNG: 16.33, PCHNG: 0.08, LTP: 1777.00 },
+            { SYMBOL: "WELCORP", SECTOR: "METAL", D30CHNG: 11.08, D365CHNG: 44.75, PCHNG: -0.69, LTP: 1393.00 },
+            { SYMBOL: "JSL", SECTOR: "METAL", D30CHNG: -11.47, D365CHNG: 2.45, PCHNG: -0.97, LTP: 690.00 }
+        ];
+
+        // SECTOR: PHARMA
+        const PHARMA_STOCKS = [
+            { SYMBOL: "NIFTY PHARMA", SECTOR: "PHARMA", D30CHNG: 2.88, D365CHNG: 12.03, PCHNG: 0.29, LTP: 24248.05 },
+            { SYMBOL: "SUNPHARMA", SECTOR: "PHARMA", D30CHNG: -2.07, D365CHNG: 5.94, PCHNG: 0.17, LTP: 1783.10 },
+            { SYMBOL: "LUPIN", SECTOR: "PHARMA", D30CHNG: -3.55, D365CHNG: 13.27, PCHNG: 0.45, LTP: 2260.00 },
+            { SYMBOL: "LAURUSLABS", SECTOR: "PHARMA", D30CHNG: 24.17, D365CHNG: 125.63, PCHNG: 1.28, LTP: 1445.50 },
+            { SYMBOL: "AUROPHARMA", SECTOR: "PHARMA", D30CHNG: 2.09, D365CHNG: 25.74, PCHNG: -0.38, LTP: 1458.00 },
+            { SYMBOL: "TORNTPHARM", SECTOR: "PHARMA", D30CHNG: 3.30, D365CHNG: 40.56, PCHNG: 1.75, LTP: 4416.00 },
+            { SYMBOL: "CIPLA", SECTOR: "PHARMA", D30CHNG: 5.12, D365CHNG: -5.89, PCHNG: 1.18, LTP: 1402.00 },
+            { SYMBOL: "DIVISLAB", SECTOR: "PHARMA", D30CHNG: -0.53, D365CHNG: -0.20, PCHNG: 0.29, LTP: 6615.50 },
+            { SYMBOL: "GLENMARK", SECTOR: "PHARMA", D30CHNG: -10.46, D365CHNG: 36.61, PCHNG: -0.72, LTP: 2165.00 },
+            { SYMBOL: "BIOCON", SECTOR: "PHARMA", D30CHNG: 12.27, D365CHNG: 25.06, PCHNG: -0.62, LTP: 413.45 },
+            { SYMBOL: "ZYDUSLIFE", SECTOR: "PHARMA", D30CHNG: 19.54, D365CHNG: 14.10, PCHNG: 0.54, LTP: 1090.50 },
+            { SYMBOL: "DRREDDY", SECTOR: "PHARMA", D30CHNG: 0.93, D365CHNG: -0.59, PCHNG: 1.22, LTP: 1283.00 },
+            { SYMBOL: "ALKEM", SECTOR: "PHARMA", D30CHNG: -2.83, D365CHNG: 8.39, PCHNG: -0.50, LTP: 5250.00 },
+            { SYMBOL: "IPCALAB", SECTOR: "PHARMA", D30CHNG: 6.82, D365CHNG: 18.83, PCHNG: 2.04, LTP: 1647.00 },
+            { SYMBOL: "MANKIND", SECTOR: "PHARMA", D30CHNG: 0.54, D365CHNG: -1.15, PCHNG: -0.89, LTP: 2332.00 },
+            { SYMBOL: "PPLPHARMA", SECTOR: "PHARMA", D30CHNG: 4.13, D365CHNG: -19.97, PCHNG: -1.80, LTP: 166.52 },
+            { SYMBOL: "ABBOTINDIA", SECTOR: "PHARMA", D30CHNG: 2.75, D365CHNG: -17.97, PCHNG: 0.70, LTP: 26000.00 }
+        ];
+
+        // SECTOR: REALTY
+        const REALTY_STOCKS = [
+            { SYMBOL: "NIFTY REALTY", SECTOR: "REALTY", D30CHNG: -4.04, D365CHNG: -22.58, PCHNG: 0.56, LTP: 768.90 },
+            { SYMBOL: "ANANTRAJ", SECTOR: "REALTY", D30CHNG: 8.94, D365CHNG: -0.62, PCHNG: -3.79, LTP: 567.00 },
+            { SYMBOL: "DLF", SECTOR: "REALTY", D30CHNG: -3.25, D365CHNG: -30.01, PCHNG: 0.02, LTP: 577.90 },
+            { SYMBOL: "LODHA", SECTOR: "REALTY", D30CHNG: -1.34, D365CHNG: -38.73, PCHNG: 1.57, LTP: 895.60 },
+            { SYMBOL: "PRESTIGE", SECTOR: "REALTY", D30CHNG: -3.30, D365CHNG: -14.83, PCHNG: 2.08, LTP: 1385.00 },
+            { SYMBOL: "GODREJPROP", SECTOR: "REALTY", D30CHNG: -5.85, D365CHNG: -26.31, PCHNG: 0.55, LTP: 1703.70 },
+            { SYMBOL: "PHOENIXLTD", SECTOR: "REALTY", D30CHNG: -2.86, D365CHNG: 11.58, PCHNG: 0.77, LTP: 1742.60 },
+            { SYMBOL: "OBEROIRLTY", SECTOR: "REALTY", D30CHNG: -1.76, D365CHNG: -9.10, PCHNG: 0.31, LTP: 1637.00 },
+            { SYMBOL: "SOBHA", SECTOR: "REALTY", D30CHNG: -7.76, D365CHNG: -16.74, PCHNG: -0.43, LTP: 1334.00 },
+            { SYMBOL: "BRIGADE", SECTOR: "REALTY", D30CHNG: -17.81, D365CHNG: -48.40, PCHNG: 0.22, LTP: 650.75 },
+            { SYMBOL: "ABREL", SECTOR: "REALTY", D30CHNG: -16.39, D365CHNG: -42.62, PCHNG: -0.92, LTP: 1239.50 }
+        ];
+
+        // Combine all sector stocks
+        const ALL_SECTORS = {
+            "AUTO": AUTO_STOCKS,
+            "CEMENT": CEMENT_STOCKS,
+            "CHEMICALS": CHEMICALS_STOCKS,
+            "CONSUMER DURABLES": CONSUMER_DURABLES_STOCKS,
+            "FMCG": FMCG_STOCKS,
+            "HEALTHCARE": HEALTHCARE_STOCKS,
+            "IT": IT_STOCKS,
+            "METAL": METAL_STOCKS,
+            "PHARMA": PHARMA_STOCKS,
+            "REALTY": REALTY_STOCKS
+        };
+        
+        // Top 8 sectors for treemap (plus NIFTY 50)
+        const TREEMAP_SECTORS = ["AUTO", "CONSUMER DURABLES", "FMCG", "HEALTHCARE", "IT", "METAL", "PHARMA", "CHEMICALS"];
+        
+        let sectorMap = new Map();
+        for (let [key, stocks] of Object.entries(ALL_SECTORS)) {
+            sectorMap.set(key, stocks);
+        }
+        sectorMap.set("NIFTY 50", NIFTY_50_STOCKS);
+        
+        // Combine all stocks for quantitative signals
+        let ALL_STOCKS = [...NIFTY_50_STOCKS];
+        for (let stocks of Object.values(ALL_SECTORS)) {
+            ALL_STOCKS = [...ALL_STOCKS, ...stocks];
+        }
+        
+        const NIFTY_BENCHMARK = { D30CHNG: -2.77 };
+        let currentChart = null;
+        
+        function updateTimestamp() {
+            document.getElementById('lastUpdatedTimestamp').innerHTML = `Last updated: ${new Date().toLocaleString()} (Latest NSE Data)`;
+        }
+        
+        function openModal(title, content) {
+            document.getElementById('modalTitle').innerHTML = title;
+            document.getElementById('modalBody').innerHTML = content;
+            document.getElementById('detailModal').classList.add('active');
+            setTimeout(() => {
+                if (currentChart) { currentChart.resize(); currentChart.update(); }
+            }, 100);
+        }
+        
+        function closeModal() { 
+            document.getElementById('detailModal').classList.remove('active');
+            if (currentChart) { currentChart.destroy(); currentChart = null; }
+        }
+        
+        // UPDATED CHART FUNCTION WITH CORRECT LABELS
+        function showStockChart(symbol) {
+            const stock = ALL_STOCKS.find(s => s.SYMBOL === symbol);
+            if (!stock) return;
+            
+            const chartId = 'stockChartCanvas_' + Date.now();
+            const isImproving = stock.D365CHNG > stock.D30CHNG;
+            const lineColor = isImproving ? '#22c55e' : '#ef4444';
+            
+            // Create 3 points for better curve: Start (1M Return), Middle (interpolated), End (1Y Return)
+            const startVal = stock.D30CHNG;
+            const endVal = stock.D365CHNG;
+            const midVal = (startVal + endVal) / 2;
+            
+            const dataPoints = [startVal, midVal, endVal];
+            const labels = ["1 Month Return", "", "1 Year Return"];
+            
+            const modalContent = `
+                <div style="margin-bottom: 16px;">
+                    <strong style="font-size: 1.1rem;">${stock.SYMBOL}</strong> 
+                    <span style="color: var(--text-muted);">| Sector: ${stock.SECTOR}</span>
+                </div>
+                <div class="chart-container">
+                    <canvas id="${chartId}" style="max-height: 280px; width: 100%;"></canvas>
+                </div>
+                <div class="stats-row">
+                    <div><strong>LTP:</strong> ₹${stock.LTP.toFixed(2)}</div>
+                    <div><strong>1 Month:</strong> <span class="${stock.D30CHNG>=0?'positive':'negative'}">${stock.D30CHNG.toFixed(2)}%</span></div>
+                    <div><strong>1 Year:</strong> <span class="${stock.D365CHNG>=0?'positive':'negative'}">${stock.D365CHNG.toFixed(2)}%</span></div>
+                    <div><strong>Day Change:</strong> <span class="${stock.PCHNG>=0?'positive':'negative'}">${stock.PCHNG.toFixed(2)}%</span></div>
+                </div>
+                <div class="trend-badge ${isImproving ? 'trend-up' : 'trend-down'}" style="display: inline-block;">
+                    ${isImproving ? '📈 Improving (1 Year > 1 Month)' : '📉 Weakening (1 Year < 1 Month)'}
+                </div>
+            `;
+            
+            openModal(`📈 ${stock.SYMBOL} - Performance Trend`, modalContent);
+            
+            setTimeout(() => {
+                const canvas = document.getElementById(chartId);
+                if (canvas) {
+                    const ctx = canvas.getContext('2d');
+                    const gradient = ctx.createLinearGradient(0, 0, 0, 250);
+                    gradient.addColorStop(0, isImproving ? 'rgba(34,197,94,0.3)' : 'rgba(239,68,68,0.3)');
+                    gradient.addColorStop(1, 'rgba(34,197,94,0)');
+                    
+                    if (currentChart) currentChart.destroy();
+                    currentChart = new Chart(ctx, {
+                        type: 'line',
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                label: 'Performance %',
+                                data: dataPoints,
+                                borderColor: lineColor,
+                                backgroundColor: gradient,
+                                borderWidth: 3,
+                                tension: 0.4,
+                                fill: true,
+                                pointRadius: [6, 0, 6],
+                                pointHoverRadius: [10, 0, 10],
+                                pointBackgroundColor: [lineColor, 'transparent', lineColor],
+                                pointBorderColor: ['#ffffff', 'transparent', '#ffffff'],
+                                pointBorderWidth: [2, 0, 2],
+                                spanGaps: true
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: true,
+                            plugins: {
+                                tooltip: {
+                                    callbacks: {
+                                        label: (context) => {
+                                            if (context.dataIndex === 0) return `1 Month Return: ${context.raw.toFixed(2)}%`;
+                                            if (context.dataIndex === 2) return `1 Year Return: ${context.raw.toFixed(2)}%`;
+                                            return null;
+                                        }
+                                    }
+                                },
+                                legend: { display: false }
+                            },
+                            scales: {
+                                y: { 
+                                    title: { display: true, text: 'Return (%)', color: 'var(--text-muted)' }, 
+                                    grid: { color: 'var(--border-subtle)' }, 
+                                    ticks: { color: 'var(--text-primary)' } 
+                                },
+                                x: { 
+                                    ticks: { color: 'var(--text-primary)', font: { weight: 500 } },
+                                    grid: { display: false }
+                                }
+                            }
+                        }
+                    });
+                    currentChart.resize();
+                }
+            }, 150);
+        }
+        
+        function showSectorComparison(sectorName, stocks) {
+            const chartId = 'sectorChartCanvas_' + Date.now();
+            const datasets = stocks.slice(0, 12).map((stock, idx) => {
+                const hue = (idx * 37) % 360;
+                const startVal = stock.D30CHNG;
+                const endVal = stock.D365CHNG;
+                const midVal = (startVal + endVal) / 2;
+                return {
+                    label: stock.SYMBOL,
+                    data: [startVal, midVal, endVal],
+                    borderColor: `hsl(${hue}, 70%, 55%)`,
+                    borderWidth: 1.5,
+                    tension: 0.3,
+                    fill: false,
+                    pointRadius: [3, 0, 3],
+                    pointHoverRadius: [6, 0, 6],
+                    hidden: idx > 5,
+                    spanGaps: true
+                };
+            });
+            
+            const tableRows = stocks.map(s => `
+                <tr class="stock-row" onclick="showStockChart('${s.SYMBOL}'); return false;">
+                    <td style="font-weight: 600; padding: 8px;">${s.SYMBOL}</td>
+                    <td class="${s.D30CHNG >= 0 ? 'positive' : 'negative'}" style="padding: 8px;">${s.D30CHNG.toFixed(2)}%</td>
+                    <td class="${s.D365CHNG >= 0 ? 'positive' : 'negative'}" style="padding: 8px;">${s.D365CHNG.toFixed(2)}%</td>
+                    <td style="padding: 8px;">₹${s.LTP.toFixed(2)}</td>
+                </tr>
+            `).join('');
+            
+            const modalContent = `
+                <div style="margin-bottom: 16px;">
+                    <strong style="font-size: 1.1rem;">${sectorName} Sector</strong> 
+                    <span style="color: var(--text-muted);">(${stocks.length} stocks)</span>
+                </div>
+                <div class="chart-container">
+                    <canvas id="${chartId}" style="max-height: 300px; width: 100%;"></canvas>
+                </div>
+                <div style="margin-top: 12px; font-size: 0.7rem; color: var(--text-muted);">
+                    <i class="fas fa-chart-line"></i> Showing first 12 stocks. Hover to see values. Click legend items to toggle visibility.
+                </div>
+                <div style="margin-top: 16px; max-height: 300px; overflow-y: auto;">
+                    <table class="detail-table" style="width: 100%; border-collapse: collapse;">
+                        <thead>
+                            <tr style="border-bottom: 1px solid var(--border-subtle);">
+                                <th style="text-align: left; padding: 8px;">Stock</th>
+                                <th style="text-align: left; padding: 8px;">1 Month %</th>
+                                <th style="text-align: left; padding: 8px;">1 Year %</th>
+                                <th style="text-align: left; padding: 8px;">LTP</th>
+                            </tr>
+                        </thead>
+                        <tbody>${tableRows}</tbody>
+                    </table>
+                </div>
+            `;
+            
+            openModal(`🏭 ${sectorName} Sector Performance Comparison`, modalContent);
+            
+            setTimeout(() => {
+                const canvas = document.getElementById(chartId);
+                if (canvas) {
+                    const ctx = canvas.getContext('2d');
+                    if (currentChart) currentChart.destroy();
+                    currentChart = new Chart(ctx, {
+                        type: 'line',
+                        data: { labels: ["1 Month Return", "", "1 Year Return"], datasets: datasets },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: true,
+                            plugins: {
+                                tooltip: { callbacks: { label: (ctx) => `${ctx.dataset.label}: ${ctx.raw?.toFixed(2)}%` } },
+                                legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 }, color: 'var(--text-primary)' } }
+                            },
+                            scales: {
+                                y: { title: { display: true, text: 'Return (%)', color: 'var(--text-muted)' }, grid: { color: 'var(--border-subtle)' } },
+                                x: { ticks: { color: 'var(--text-primary)' } }
+                            }
+                        }
+                    });
+                    currentChart.resize();
+                }
+            }, 150);
+        }
+        
+        function showSectorStocks(sectorName) {
+            const stocks = sectorMap.get(sectorName) || [];
+            showSectorComparison(sectorName, stocks);
+        }
+        
+        function showNifty50Comparison() {
+            showSectorComparison("NIFTY 50", NIFTY_50_STOCKS);
+        }
+        
+        function renderTreemap() {
+            const sectorAvgs = {};
+            for (let sector of TREEMAP_SECTORS) {
+                const stocks = ALL_SECTORS[sector];
+                if (stocks) {
+                    sectorAvgs[sector] = stocks.reduce((a,b)=>a+b.D30CHNG,0)/stocks.length;
+                }
+            }
+            const niftyAvg = NIFTY_50_STOCKS.reduce((a,b)=>a+b.D30CHNG,0)/NIFTY_50_STOCKS.length;
+            
+            const items = [
+                { name: "AUTO", return: sectorAvgs["AUTO"] || 0, type: "sector" },
+                { name: "CONSUMER DURABLES", return: sectorAvgs["CONSUMER DURABLES"] || 0, type: "sector" },
+                { name: "FMCG", return: sectorAvgs["FMCG"] || 0, type: "sector" },
+                { name: "HEALTHCARE", return: sectorAvgs["HEALTHCARE"] || 0, type: "sector" },
+                { name: "IT", return: sectorAvgs["IT"] || 0, type: "sector" },
+                { name: "METAL", return: sectorAvgs["METAL"] || 0, type: "sector" },
+                { name: "PHARMA", return: sectorAvgs["PHARMA"] || 0, type: "sector" },
+                { name: "CHEMICALS", return: sectorAvgs["CHEMICALS"] || 0, type: "sector" },
+                { name: "NIFTY 50", return: niftyAvg, type: "index" }
+            ];
+            
+            const grid = document.getElementById('treemapGrid');
+            grid.innerHTML = items.map(item => `
+                <div class="treemap-block ${item.type === 'index' ? 'nifty-block' : ''}" onclick="showSectorStocks('${item.name}')">
+                    <div class="block-name">${item.name.replace('CONSUMER DURABLES', 'CONS DUR')}</div>
+                    <div class="block-value ${item.return >= 0 ? 'positive' : 'negative'}">${item.return >= 0 ? '▲' : '▼'} ${Math.abs(item.return).toFixed(1)}%</div>
+                </div>
+            `).join('');
+        }
+        
+        function renderSectorCards() {
+            const grid = document.getElementById('sectorCardsGrid');
+            grid.innerHTML = '';
+            
+            // Show all sectors including NIFTY 50
+            for(let [sector, stocks] of sectorMap.entries()) {
+                const sectorAvgMonth = stocks.reduce((a,b)=>a+b.D30CHNG,0)/stocks.length;
+                const sectorAvgYear = stocks.reduce((a,b)=>a+b.D365CHNG,0)/stocks.length;
+                const vsNifty = sectorAvgMonth - NIFTY_BENCHMARK.D30CHNG;
+                const vsText = vsNifty >= 0 ? `${sector} sector OUTPERFORMED NIFTY 50 by +${vsNifty.toFixed(2)}%` : `${sector} sector UNDERPERFORMED NIFTY 50 by ${vsNifty.toFixed(2)}%`;
+                const badgeClass = vsNifty >= 0 ? 'outperform-badge' : 'underperform-badge';
+                const monthColor = sectorAvgMonth >= 0 ? 'positive' : 'negative';
+                const yearColor = sectorAvgYear >= 0 ? 'positive' : 'negative';
+                
+                const card = document.createElement('div');
+                card.className = 'sector-card';
+                card.innerHTML = `
+                    <div class="sector-header">
+                        <div class="sector-name"><span>🏭 ${sector} <span style="font-size:0.65rem; color:var(--text-muted);">(${stocks.length} stocks)</span></span></div>
+                        <div class="sector-stats">📊 1 Month: <span class="${monthColor}">${sectorAvgMonth.toFixed(2)}%</span> | 1 Year: <span class="${yearColor}">${sectorAvgYear.toFixed(2)}%</span></div>
+                        <div class="benchmark-comparison"><div class="benchmark-item"><span><i class="fas fa-chart-line"></i> Benchmark (vs NIFTY 50)</span></div><div class="benchmark-item"><span></span><span class="${badgeClass}">${vsText}</span></div></div>
+                    </div>
+                    <div class="scroll-table"><table class="stock-table"><thead><tr><th>Stock</th><th>1 Month %</th><th>1 Year %</th><th>LTP</th></tr></thead>
+                    <tbody>${stocks.map(s => `<tr class="stock-row" onclick="showStockChart('${s.SYMBOL}')"><td style="font-weight: 600;">${s.SYMBOL}</td><td class="${s.D30CHNG>=0?'positive':'negative'}">${s.D30CHNG.toFixed(2)}%</td><td class="${s.D365CHNG>=0?'positive':'negative'}">${s.D365CHNG.toFixed(2)}%</td><td>₹${s.LTP.toFixed(2)}</td></tr>`).join('')}</tbody>
+                    </table></div>
+                `;
+                grid.appendChild(card);
+            }
+        }
+        
+        function calculateQuantStocks() {
+            const all30D = ALL_STOCKS.map(d => d.D30CHNG);
+            const momentum = ALL_STOCKS.filter(d => d.D30CHNG > 0 && d.D30CHNG > 15).sort((a,b)=>b.D30CHNG - a.D30CHNG).slice(0, 12);
+            const reversion = [...ALL_STOCKS].sort((a,b)=>a.D30CHNG - b.D30CHNG).slice(0, 8);
+            const sortedBy30D = [...ALL_STOCKS].sort((a,b)=>b.D30CHNG - a.D30CHNG);
+            const strength = sortedBy30D.slice(0, 8);
+            return { momentum, reversion, strength };
+        }
+        
+        let quantCache = calculateQuantStocks();
+        
+        function showMomentumDetails() {
+            const html = `<table class="detail-table"><thead><tr><th>#</th><th>Stock</th><th>Sector</th><th>1 Month %</th><th>1 Year %</th></tr></thead><tbody>
+                ${quantCache.momentum.map((s,i) => `<tr class="stock-row" onclick="showStockChart('${s.SYMBOL}')"><td>${i+1}</td><td style="font-weight: 600;">${s.SYMBOL}</td><td><span class="badge-sector">${s.SECTOR}</span></td><td class="positive">${s.D30CHNG.toFixed(2)}%</td><td class="${s.D365CHNG>=0?'positive':'negative'}">${s.D365CHNG.toFixed(2)}%</td></tr>`).join('')}
+            </tbody></table><div style="margin-top:16px; padding:12px; background:var(--bg-elevated); border-radius:12px;"><strong>Momentum Clusters:</strong> Click any stock to see performance chart.</div>`;
+            openModal('🚀 Momentum Clusters', html);
+        }
+        
+        function showReversionDetails() {
+            const html = `<table class="detail-table"><thead><tr><th>#</th><th>Stock</th><th>Sector</th><th>1 Month %</th><th>1 Year %</th></tr></thead><tbody>
+                ${quantCache.reversion.map((s,i) => `<tr class="stock-row" onclick="showStockChart('${s.SYMBOL}')"><td>${i+1}</td><td style="font-weight: 600;">${s.SYMBOL}</td><td><span class="badge-sector">${s.SECTOR}</span></td><td class="negative">${s.D30CHNG.toFixed(2)}%</td><td class="${s.D365CHNG>=0?'positive':'negative'}">${s.D365CHNG.toFixed(2)}%</td></tr>`).join('')}
+            </tbody></table><div style="margin-top:16px; padding:12px; background:var(--bg-elevated); border-radius:12px;"><strong>Mean Reversion Setups:</strong> Click any stock to see performance chart.</div>`;
+            openModal('🔄 Mean Reversion Setups', html);
+        }
+        
+        function showStrengthDetails() {
+            const html = `<table class="detail-table"><thead><tr><th>#</th><th>Stock</th><th>Sector</th><th>1 Month %</th><th>1 Year %</th></tr></thead><tbody>
+                ${quantCache.strength.map((s,i) => `<tr class="stock-row" onclick="showStockChart('${s.SYMBOL}')"><td>${i+1}</td><td style="font-weight: 600;">${s.SYMBOL}</td><td><span class="badge-sector">${s.SECTOR}</span></td><td class="positive">${s.D30CHNG.toFixed(2)}%</td><td class="${s.D365CHNG>=0?'positive':'negative'}">${s.D365CHNG.toFixed(2)}%</td></tr>`).join('')}
+            </tbody></table><div style="margin-top:16px; padding:12px; background:var(--bg-elevated); border-radius:12px;"><strong>Relative Strength Leaders:</strong> Click any stock to see performance chart.</div>`;
+            openModal('🏆 Relative Strength Leaders', html);
+        }
+        
+        function showSectorBiasDetails() {
+            const sectors = [...sectorMap.keys()].filter(s => s !== "NIFTY 50");
+            const sectorReturns = sectors.map(s => ({ sec: s, avgM: sectorMap.get(s).reduce((a,b)=>a+b.D30CHNG,0)/sectorMap.get(s).length }));
+            sectorReturns.sort((a,b)=>b.avgM - a.avgM);
+            const html = `<table class="detail-table"><thead><tr><th>Rank</th><th>Sector</th><th>Stocks</th><th>Avg 1 Month %</th><th>vs NIFTY 50</th><th>Bias</th></tr></thead><tbody>
+                ${sectorReturns.map((s,i) => `<tr><td>${i+1}</td><td><strong>${s.sec}</strong></td><td>${sectorMap.get(s.sec).length}</td><td class="${s.avgM>=0?'positive':'negative'}">${s.avgM.toFixed(2)}%</td><td class="${(s.avgM - NIFTY_BENCHMARK.D30CHNG)>=0?'positive':'negative'}">${(s.avgM - NIFTY_BENCHMARK.D30CHNG).toFixed(2)}%</td><td>${s.avgM > 3 ? '🔥 Cyclical' : s.avgM < -5 ? '❄️ Defensive' : '📊 Neutral'}</td></tr>`).join('')}
+            </tbody></table>`;
+            openModal('📊 Sector Rotation Bias', html);
+        }
+        
+        function updateQuantPanel() {
+            const sectorFilter = document.getElementById('quantSectorFilter').value;
+            const minPerf = parseFloat(document.getElementById('quantMinPerf').value);
+            const limit = parseInt(document.getElementById('quantLimit').value);
+            let filtered = ALL_STOCKS.filter(s => sectorFilter === 'ALL' || s.SECTOR === sectorFilter);
+            const monthlySorted = [...filtered].sort((a,b)=>b.D30CHNG - a.D30CHNG).filter(s=>s.D30CHNG >= minPerf).slice(0,limit);
+            const yearlySorted = [...filtered].sort((a,b)=>b.D365CHNG - a.D365CHNG).filter(s=>s.D365CHNG >= minPerf).slice(0,limit);
+            document.getElementById('monthlyTopList').innerHTML = monthlySorted.map((s,i)=>`<div class="rank-item" onclick="showStockChart('${s.SYMBOL}')"><span>${i+1}. ${s.SYMBOL} <span class="badge-sector">${s.SECTOR}</span></span><span class="${s.D30CHNG>=0?'positive':'negative'}">${s.D30CHNG.toFixed(2)}%</span></div>`).join('');
+            document.getElementById('yearlyTopList').innerHTML = yearlySorted.map((s,i)=>`<div class="rank-item" onclick="showStockChart('${s.SYMBOL}')"><span>${i+1}. ${s.SYMBOL} <span class="badge-sector">${s.SECTOR}</span></span><span class="${s.D365CHNG>=0?'positive':'negative'}">${s.D365CHNG.toFixed(2)}%</span></div>`).join('');
+            document.getElementById('momentumCount').innerHTML = quantCache.momentum.length;
+            document.getElementById('reversionCount').innerHTML = quantCache.reversion.length;
+            document.getElementById('rsCount').innerHTML = quantCache.strength.length;
+            const sectors = [...sectorMap.keys()].filter(s => s !== "NIFTY 50");
+            const sectorReturns = sectors.map(s => ({ sec: s, avgM: sectorMap.get(s).reduce((a,b)=>a+b.D30CHNG,0)/sectorMap.get(s).length }));
+            sectorReturns.sort((a,b)=>b.avgM - a.avgM);
+            document.getElementById('sectorBias').innerHTML = `${sectorReturns[0]?.sec || 'N/A'} +${sectorReturns[0]?.avgM?.toFixed(1) || 0}% / ${sectorReturns[sectorReturns.length-1]?.sec || 'N/A'} ${sectorReturns[sectorReturns.length-1]?.avgM?.toFixed(1) || 0}%`;
+        }
+        
+        function populateSectorFilter() {
+            const sectors = [...sectorMap.keys()];
+            document.getElementById('quantSectorFilter').innerHTML = '<option value="ALL">📊 All Sectors (' + ALL_STOCKS.length + ' stocks)</option>' + sectors.map(s => `<option value="${s}">🧪 ${s} (${sectorMap.get(s).length} stocks)</option>`).join('');
+        }
+        
+        function fullRefresh() {
+            quantCache = calculateQuantStocks();
+            renderTreemap();
+            renderSectorCards();
+            populateSectorFilter();
+            updateQuantPanel();
+            updateTimestamp();
+        }
+        
+        function toggleSection(id) { document.getElementById(id).classList.toggle('collapsed'); }
+        
+        // Make functions global for onclick
+        window.showStockChart = showStockChart;
+        window.showSectorStocks = showSectorStocks;
+        window.showNifty50Comparison = showNifty50Comparison;
+        window.showMomentumDetails = showMomentumDetails;
+        window.showReversionDetails = showReversionDetails;
+        window.showStrengthDetails = showStrengthDetails;
+        window.showSectorBiasDetails = showSectorBiasDetails;
+        window.closeModal = closeModal;
+        window.toggleSection = toggleSection;
+        
+        document.getElementById('quantSectorFilter').addEventListener('change', updateQuantPanel);
+        document.getElementById('quantMinPerf').addEventListener('input', updateQuantPanel);
+        document.getElementById('quantLimit').addEventListener('change', updateQuantPanel);
+        document.addEventListener('keydown', (e) => { if(e.key === 'Escape') closeModal(); });
+        document.getElementById('detailModal').addEventListener('click', (e) => { if(e.target === document.getElementById('detailModal')) closeModal(); });
+        
+        fullRefresh();
+    </script>
+</body>
+</html>
